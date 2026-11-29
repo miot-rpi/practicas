@@ -228,11 +228,11 @@
 <h1 id="lab7-ble-mesh">LAB7. BLE mesh</h1>
 <h2 id="objetivos">Objetivos</h2>
 <ul>
-<li>Poner en práctica los conceptos vistos en teoría en relación a BLE mesh,
+<li>Poner en práctica los conceptos teóricos en relación a BLE mesh,
 específicamente aprovisionamiento y modelos cliente/servidor.</li>
 <li>Desplegar una infraestructura de aprovisionamiento de un modelo <em>Generic OnOff Server</em>
 con aprovisionamiento desde aplicación móvil para el control remoto del 
-encendido/apagado de LEDs.</li>
+encendido/apagado de luces.</li>
 <li>Desplegar una infraestructura de aprovisionamiento de un modelo <em>Sensor</em>
 con aprovisionamiento desde ESP32.</li>
 </ul>
@@ -245,23 +245,23 @@ una red BLE mesh.</p>
 <p>Los ejemplos que estudiaremos en esta práctica son <strong><em>onoff_models</em></strong>, correspondiente al sistema
 <em>OnOff</em> (primera parte de la práctica), y <strong><em>sensor_models</em></strong> para el caso del modelo <em>Sensor</em> (segunda parte de
 la práctica). Ambos se encuentran disponibles en el directorio <em>bluetooth/esp_ble_mesh</em>.</p>
-<p>Por otro lado, descarga e instala la aplicación <em>nRF Mesh</em> en tu móvil (disponible para Android e iOS).</p>
+<p>Por otro lado, es necesario descargar e instalar la aplicación <em>nRF Mesh</em> en tu móvil (disponible para Android e iOS).</p>
 <h2 id="modelo-generico-onoff">Modelo genérico <em>OnOff</em></h2>
-<h3 id="el-servidor-onoff">El servidor <em>OnOff</em></h3>
-<p>El servidor implementa un único elemento en el cual se integran dos modelos distintos:</p>
+<h3 id="servidor-onoff">Servidor <em>OnOff</em></h3>
+<p>El servidor implementa tres elementos (<em>Element</em>), en los cuales se integran dos tipos de modelos (<em>Model</em>)
+distintos:</p>
 <ol>
 <li>Modelo <em>Configuration Server</em>: obligatorio en todo nodo BLE mesh, implementa la configuración de 
 claves (<em>NetKey</em> y <em>AppKey</em>) así como configuraciones genéricas del servidor (suscripciones, tamaño de TTL o funcionalidad de <em>relay</em> de mensajes).</li>
 <li>Modelo <em>Generic OnOff Server</em>: implementa la funcionalidad básica de encendido/apagado de una luz.</li>
 </ol>
-<p>El código en el fichero <code>main.c</code> contiene la funcionalidad básica del servidor,
-que podemos resumir en:</p>
+<p>El código del fichero <code>main.c</code> contiene la funcionalidad básica del servidor, que podemos resumir en:</p>
 <ul>
-<li>Inicialización de la pila BLE (<em>bluedroid</em>).</li>
+<li>Inicialización de la pila BLE Bluedroid.</li>
 <li>Inicialización de la pila BLE mesh.</li>
-<li>Registro de las funciones de <em>callback</em> para el proceso de aprovisionamiento y del modelo/modelos implementados.</li>
-<li>Implementación e inicialización del elemento BLE mesh.</li>
-<li>Implementación e inicialización del modelo <em>Configuration Server</em> y <em>Generic OnOff Server</em>.</li>
+<li>Registro de las funciones de <em>callback</em> para el proceso de aprovisionamiento y para los modelos implementados.</li>
+<li>Implementación e inicialización de los elementos BLE mesh.</li>
+<li>Implementación e inicialización de los modelos <em>Configuration Server</em> y <em>Generic OnOff Server</em>.</li>
 <li>Soporte para operaciones <em>Get Opcode</em> y <em>Set Opcode</em> en el modelo de configuración.</li>
 </ul>
 <h4 id="analisis-basico-del-codigo">Análisis básico del código</h4>
@@ -321,8 +321,6 @@ La inicialización de la pila BLE mesh requiere alguna explicación adicional:</
 
     ESP_LOGI(TAG, &quot;BLE Mesh Node initialized&quot;);
 
-    board_led_operation(LED_G, LED_ON);
-
     return err;
 }
 </code></pre>
@@ -330,7 +328,7 @@ La inicialización de la pila BLE mesh requiere alguna explicación adicional:</
 <ul>
 <li>
 <p><code>esp_ble_mesh_register_prov_callback(example_ble_mesh_provisioning_cb)</code>: registra la
-  función de <em>callback</em> de provisionado en la pila BLE mesh. Esta función se ejecuta durante
+  función de <em>callback</em> de aprovisionamiento en la pila BLE mesh. Esta función se ejecuta durante
   el proceso de configuración y permite a la pila BLE mesh generar eventos y
   notificar a la aplicación sobre eventos importantes en el proceso de
   configuración. Los eventos principales que pueden emitirse son:</p>
@@ -338,9 +336,8 @@ La inicialización de la pila BLE mesh requiere alguna explicación adicional:</
 <li><code>ESP_BLE_MESH_PROV_REGISTER_COMP_EVT</code> y <code>ESP_BLE_MESH_NODE_PROV_ENABLE_COMP_EVT</code>:
 generados cuando se completa la inicialización de la pila BLE mesh.
 En este punto, el nodo está listo para ser descubierto por un aprovisionador.</li>
-<li><code>ESP_BLE_MESH_NODE_PROV_ENABLE_COMP_EVT</code>: generado cuando </li>
 <li><code>ESP_BLE_MESH_NODE_PROV_LINK_OPEN_EVT</code>: generado cuando un aprovisionador y
-  un dispositivo no provisionado establecen un enlace.</li>
+  un dispositivo no aprovisionado establecen un enlace.</li>
 <li><code>ESP_BLE_MESH_NODE_PROV_LINK_CLOSE_EVT</code>: generado para notificar a la
   aplicación que se ha roto un enlace con un dispositivo asociado.</li>
 <li><code>ESP_BLE_MESH_NODE_PROV_COMPLETE_EVT</code>: recibido por la aplicación cuando
@@ -363,13 +360,13 @@ estado del modelo (ya sea por recibir un mensaje <em>Set</em> o por un cambio in
 </ul>
 </li>
 <li>
-<p><code>esp_ble_mesh_node_prov_enable((esp_ble_mesh_prov_bearer_t)(ESP_BLE_MESH_PROV_ADV | ESP_BLE_MESH_PROV_GATT))</code>:
-  activa el proceso de Anuncio y Escaneo, haciendo visible al dispositivo
-  para potenciales aprovisionadores que estén a la escucha.</p>
+<p><code>esp_ble_mesh_init(&amp;provision, &amp;composition)</code>: inicializa la pila BLE Mesh, configurando los parámetros de
+  aprovisionamiento y los elementos y modelos implementados (<em>composition</em>).</p>
 </li>
 <li>
-<p><code>board_led_operation(LED_G, LED_ON)</code>: inicializa un hipotético LED RGB, que se
-  controlará remotamente.</p>
+<p><code>esp_ble_mesh_node_prov_enable((esp_ble_mesh_prov_bearer_t)(ESP_BLE_MESH_PROV_ADV | ESP_BLE_MESH_PROV_GATT))</code>:
+  activa el proceso de anuncio, haciendo visible al dispositivo para los potenciales aprovisionadores que estén
+  a la escucha.</p>
 </li>
 </ul>
 <p>En este punto, la inicialización de la pila BLE mesh se ha completado, por
@@ -379,13 +376,11 @@ parámetros de red y transmisión de datos.</p>
 <p>A continuación, se detallan los pasos necesarios para, en el servidor:</p>
 <ul>
 <li>Completar la inicialización del sistema.</li>
-<li>Añadir un elemento y un modelo.</li>
+<li>Añadir elementos (<em>Element</em>) y modelos (<em>Model</em>).</li>
 <li>Elegir distintas implementaciones de cifrado.</li>
-<li>Declarar las características de <em>Proxy</em>, <em>Relay</em>, <em>Low Power</em> y <em>Friend</em> del
-  nodo.</li>
+<li>Declarar las características de <em>Proxy</em>, <em>Relay</em>, <em>Low Power</em> y <em>Friend</em> del nodo.</li>
 </ul>
-<p>En primer lugar, para declarar y definir un elemento y un modelo asociado,
-utilizamos las siguientes estructuras:</p>
+<p>En primer lugar, para declarar y definir elementos y asociarles modelos, utilizamos la siguiente estructura:</p>
 <pre><code class="language-c">/** Abstraction that describes a BLE Mesh Element.
  *  This structure is associated with struct bt_mesh_elem in mesh_access.h
  */
@@ -403,16 +398,15 @@ typedef struct {
     esp_ble_mesh_model_t *vnd_models;   /*!&lt; Vendor Models */
 } esp_ble_mesh_elem_t;
 </code></pre>
-<p>De esta forma podemos mantener la información de los elementos disponibles en el vector
-<code>elements</code>:</p>
+<p>De esta forma, podemos mantener la información de los elementos disponibles en el vector <code>elements</code>:</p>
 <pre><code class="language-c">static esp_ble_mesh_elem_t elements[] = {
     ESP_BLE_MESH_ELEMENT(0, root_models, ESP_BLE_MESH_MODEL_NONE),
     ESP_BLE_MESH_ELEMENT(0, extend_model_0, ESP_BLE_MESH_MODEL_NONE),
     ESP_BLE_MESH_ELEMENT(0, extend_model_1, ESP_BLE_MESH_MODEL_NONE),
 };
 </code></pre>
-<p>Donde la macro <code>ESP_BLE_MESH_ELEMENT</code> se utiliza para inicializar los campos
-de la estructura <code>esp_ble_mesh_elem_t</code>:</p>
+<p>Donde la macro <code>ESP_BLE_MESH_ELEMENT</code> se utiliza para inicializar los campos del elemento
+<code>esp_ble_mesh_elem_t</code>:</p>
 <pre><code class="language-c">#define ESP_BLE_MESH_ELEMENT(_loc, _mods, _vnd_mods)    \
 {                                                       \
     .location         = (_loc),                         \
@@ -422,35 +416,32 @@ de la estructura <code>esp_ble_mesh_elem_t</code>:</p>
     .vnd_models       = (_vnd_mods),                    \
 }
 </code></pre>
-<p>Los campos incluidos en las estructuras anteriores son:</p>
 <ul>
-<li><code>element_addr</code>: almacena la dirección de 16 bits del elemento (asignada durante el provisionado).</li>
-<li><code>location</code>: descriptor de localización (p.e. interruptor izquierdo o derecho). En este ejemplo se establece a 0.</li>
-<li><code>sig_model_count</code>: número de modelos SIG estándar contenidos en este elemento.</li>
-<li><code>vnd_model_count</code>: número de modelos de fabricante contenidos en este elemento (no estándar).</li>
-<li><code>sig_models</code>: puntero al array de modelos SIG ya definidos.</li>
-<li><code>vnd_models</code>: puntero al array de modelos de fabricante ya definidos (ninguno en
-  nuestro ejemplo, <code>ESP_BLE_MESH_MODEL_NONE</code>).</li>
+<li><code>location</code>: descriptor de localización (por ejemplo, interruptor izquierdo o derecho). En este
+  ejemplo se establece a 0.</li>
+<li><code>sig_model_count</code>: número de modelos SIG (estándar) contenidos en el elemento.</li>
+<li><code>vnd_model_count</code>: número de modelos de fabricante (no estándar) contenidos en el elemento.</li>
+<li><code>sig_models</code>: puntero al array de modelos SIG definidos.</li>
+<li><code>vnd_models</code>: puntero al array de modelos de fabricante definidos (ninguno en nuestro ejemplo:
+  <code>ESP_BLE_MESH_MODEL_NONE</code>).</li>
 </ul>
-<p>Como vemos, cada elemento usa un array del tipo <code>esp_ble_mesh_model_t</code> para
-identificar los modelos implementados por el elemento, como por ejemplo el array <code>root_models</code>:</p>
+<p>Como vemos, cada elemento utiliza un array de tipo <code>esp_ble_mesh_model_t</code> para identificar los
+modelos que implementa, como por ejemplo el array <code>root_models</code>:</p>
 <pre><code class="language-c">static esp_ble_mesh_model_t root_models[] = {
     ESP_BLE_MESH_MODEL_CFG_SRV(&amp;config_server),
     ESP_BLE_MESH_MODEL_GEN_ONOFF_SRV(&amp;onoff_pub_0, &amp;onoff_server_0),
 };
 </code></pre>
-<p>Distintos modelos requieren diferentes macros. En nuestro caso, ya que vamos a
-implementar un modelo <em>Generic OnOff Server</em>, hemos utilizado
-<code>ESP_BLE_MESH_MODEL_GEN_ONOFF_SRV</code>.</p>
-<h3 id="el-cliente-onoff">El cliente <em>OnOff</em></h3>
-<p>El cliente resulta mucho más sencillo en su funcionamiento. De forma general,
-simplemente define un modelo <em>Client OnOff</em> y espera a ser provisionado.
-Una vez completado el proceso de aprovisionamiento,
-espera a la pulsación de uno de los botones en la placa (<em>BOOT</em>)
-para enviar a todos los nodos de la red mesh una solicitud de cambio
-en el estado de encendido de las luces.</p>
-<p>Concretamente, nos interesan las siguientes definiciones. En el fichero
-<code>board.c</code>, observa la respuesta a la pulsación del botón:</p>
+<p>Cada tipo de modelo requiere una macro específica. En nuestro caso, ya que vamos a implementar un
+modelo <em>Generic OnOff Server</em>, hemos utilizado <code>ESP_BLE_MESH_MODEL_GEN_ONOFF_SRV</code>.</p>
+<h3 id="cliente-onoff">Cliente <em>OnOff</em></h3>
+<p>El cliente tiene un funcionamiento más sencillo. De forma general, define un elemento con un modelo
+<em>Client OnOff</em> (<code>ESP_BLE_MESH_MODEL_GEN_ONOFF_CLI</code>) y espera a ser aprovisionado. Una vez completado
+el proceso de aprovisionamiento, espera a la pulsación de uno de los botones en la placa (<em>BOOT</em>)
+para enviar a todos los nodos de la red BLE mesh una solicitud de cambio del estado de encendido de
+las luces.</p>
+<p>Concretamente, nos interesan las siguientes definiciones. En el fichero <code>board.c</code>, observa la
+respuesta a la pulsación del botón:</p>
 <pre><code class="language-c">static void button_tap_cb(void* arg)
 {
     ESP_LOGI(TAG, &quot;tap cb (%s)&quot;, (char *)arg);
@@ -468,13 +459,11 @@ static void board_button_init(void)
 
 void board_init(void)
 {
-    board_led_init();
     board_button_init();
 }
 </code></pre>
-<p>La función invocada, <code>example_ble_mesh_send_gen_onoff_set()</code> (definida en el
-fichero <code>main.c</code>), realiza el envío de una operación de tipo <em>Set</em> a todos los
-miembros de la red mesh:</p>
+<p>La función invocada finalmente, <code>example_ble_mesh_send_gen_onoff_set()</code> (definida en el fichero
+<code>main.c</code>), realiza el envío de una operación de tipo <em>Set</em> a todos los miembros de la red BLE mesh:</p>
 <pre><code class="language-c">void example_ble_mesh_send_gen_onoff_set(void)
 {
     esp_ble_mesh_generic_client_set_state_t set = {0};
@@ -506,116 +495,107 @@ miembros de la red mesh:</p>
     mesh_example_info_store(); /* Store proper mesh example info */
 }
 </code></pre>
-<h3 id="aprovisionamiento-y-control-desde-aplicacion-movil">Aprovisionamiento y control desde aplicación móvil</h3>
-<p>En primer lugar, uno de los integrantes del grupo utilizará la aplicación <em>nRF Mesh</em> para actuar
-como aprovisionador de la red. Este se encargará de proporcionar las claves de red y aplicación
-(<em>NetKey</em> y <em>AppKey</em>), así como información básica de la red (por ejemplo, las direcciones <em>unicast</em>).
-Además, podrá crear grupos de nodos y suscribir/desuscribir modelos a dichos grupos.</p>
-<p>Se requiere que uno de vuestros ESP32 actúe como cliente, mientras que los demás lo hagan
-como servidores. De este modo, emularemos una sala domótica por grupo con múltiples luces y un único
-interruptor que controlará el encendido/apagado.</p>
+<h3 id="aprovisionamiento-y-control-desde-la-aplicacion-movil">Aprovisionamiento y control desde la aplicación móvil</h3>
+<p>Para formar una red BLE mesh, necesitamos aprovisionar tanto clientes como servidores, de manera que
+todos los dispositivos queden incorporados a la misma red y dispongan de direcciones y de las claves
+de red y aplicación (<em>NetKey</em> y <em>AppKey</em>) necesarias para poder comunicarse.</p>
+<p>Durante la configuración, uno de los integrantes del grupo utilizará la aplicación <em>nRF Mesh</em>
+para actuar como aprovisionador de la red. Este se encargará de proporcionar las claves <em>NetKey</em> y
+<em>AppKey</em>, así como información básica de la red (por ejemplo, las direcciones <em>unicast</em>). Además,
+podrá crear grupos de nodos y suscribir/desuscribir modelos a dichos grupos.</p>
+<p>Se requiere que uno de vuestros ESP32 actúe como cliente, mientras que los demás (con tres es
+suficiente) lo hagan como servidores. De este modo, emularemos una sala domótica por grupo con
+múltiples luces y un único interruptor que controlará el encendido/apagado.</p>
 <div class="admonition danger">
 <p class="admonition-title">Ejercicio 1</p>
-<p>Documenta la configuración de la red mesh y el proceso de aprovisionamiento de nodos que vas a realizar a continuación.</p>
+<p>Documenta la configuración de la red BLE mesh y el proceso de aprovisionamiento de nodos que vas a realizar a continuación con <em>nRF Mesh</em>.</p>
 </div>
-<ul>
-<li><em>PASO 1</em>: en la pestaña <em>Network</em> aparecerán los nodos ya aprovisionados.
-  En nuestro caso, inicialmente ninguno:</li>
-</ul>
+<p>En la pestaña <em>Network</em> aparecerán los nodos ya aprovisionados. En nuestro caso, inicialmente ninguno:</p>
 <p><img alt="" src="img/APP/00_pantalla_inicial.png" /></p>
 <ul>
-<li><em>PASO 2</em>: pincharemos sobre <em>ADD NODE</em> (o sobre <code>+</code> en iOS), y aprovisionaremos, uno a uno, todos
-  los nodos que queramos que formen parte de nuestra red mesh:</li>
+<li><em>PASO 1</em>: pulsamos sobre <em>ADD NODE</em> (o sobre <code>+</code> en iOS) y aprovisionamos, uno a uno, todos los
+  nodos (primero los servidores) que queramos que formen parte de nuestra red BLE mesh:</li>
 </ul>
 <p><img alt="" src="img/APP/01_provisionamiento_inicial.png" /></p>
 <ul>
-<li><em>PASO 3</em>: antes de provisionar un nodo, lo identificamos presionando en <em>IDENTIFY</em>:</li>
+<li><em>PASO 2</em>: antes de aprovisionar un nodo, lo identificamos pulsando <em>IDENTIFY</em> (si no se identifica
+  automáticamente):</li>
 </ul>
 <p><img alt="" src="img/APP/02_provisionando_nodo.png" /></p>
 <ul>
-<li><em>PASO 4</em>: aprovisionamos el nodo pulsando en <em>PROVISION</em>:</li>
+<li><em>PASO 3</em>: aprovisionamos el nodo pulsando <em>PROVISION</em> (sin autenticación OOB):</li>
 </ul>
 <p><img alt="" src="img/APP/03_provisionando_nodo2.png" /></p>
-<ul>
-<li><em>PASO 5</em>: si todo ha ido bien, se mostrará un mensaje de éxito similar al
-  siguiente:</li>
-</ul>
+<p>Si todo ha ido bien, se mostrará un mensaje de confirmación similar al siguiente:</p>
 <p><img alt="" src="img/APP/04_nodo_provisionado.png" /></p>
 <ul>
-<li><em>PASO 6</em>: tras repetir este paso con todos los nodos del grupo, veremos
-  una pantalla como la siguiente.
-  Observa y anota las direcciones <em>unicast</em> de cada nodo provisionado.
-  El nodo con un elemento es el cliente <em>OnOff</em>, mientras que los nodos con tres
-  elementos son los servidores <em>OnOff</em>:</li>
+<li><em>PASO 4</em>: tras repetir este paso con todos los nodos, veremos una pantalla como la siguiente.
+  Observa las direcciones <em>unicast</em> de cada nodo aprovisionado:</li>
 </ul>
 <p><img alt="" src="img/APP/05_nodos_provisionados.png" /></p>
-<p>A continuación, generarás un grupo de nodos. Esto permitirá suscribir modelos
-a dicho grupo (no son los elementos los que se suscriben) y publicar mensajes
-que se enviarán a todos los modelos del grupo.</p>
+<p>A continuación, generarás un grupo de nodos. Esto permitirá suscribir modelos a dicho grupo (no son
+los nodos ni los elementos los que se suscriben) y publicar mensajes dirigidos a todos los modelos
+del grupo.</p>
 <ul>
-<li><em>PASO 7</em>: en la pestaña <em>Groups</em>, crea un nuevo grupo pulsando <code>+</code>. Asigna el nombre y la
-  dirección de grupo de 16 bits que desees, por ejemplo <em>Sala de Estar</em> y <code>0xC000</code>:</li>
+<li><em>PASO 5</em>: en la pestaña <em>Groups</em>, crea un nuevo grupo pulsando <code>+</code>. Asigna el nombre y la
+  dirección de grupo de 16 bits que desees. Por ejemplo, <em>Sala de Estar</em> y <code>0xC000</code>:</li>
 </ul>
 <p><img alt="" src="img/APP/07_anyadiendo_grupo.png" /></p>
-<p>Si todo ha ido bien, verás que en el nuevo grupo aún no hay ningún dispositivo suscrito/asociado.
-A continuación, suscribiremos cada modelo servidor y cliente (tipos
-<em>Generic OnOff Server</em> y <em>Generic OnOff Client</em>) de los nodos de la red al grupo creado.
-Esto lo harás nodo a nodo seleccionando cada nodo en la pestaña <em>Network</em>,
-después el elemento, y finalmente el modelo:</p>
+<p>Tras esto, verás que en el nuevo grupo aún no hay ningún dispositivo suscrito/asociado.</p>
+<ul>
+<li><em>PASO 6</em>: vamos ahora a suscribir cada modelo cliente/servidor (tipos <em>Generic OnOff Client</em> y
+  <em>Generic OnOff Server</em>) de los nodos de la red al grupo creado. Esto lo harás nodo a nodo
+  seleccionando cada nodo en la pestaña <em>Network</em>, después el elemento y, por último, el modelo:</li>
+</ul>
 <p><img alt="" src="img/APP/08_generic_onoff_client.png" /></p>
-<p>Para, a continuación, (1) asociar una clave de aplicación (<em>BIND KEY</em>) y (2) suscribir el modelo
-al grupo con <em>SUBSCRIBE</em>:</p>
+<p>Para, después, (1) asociar una clave de aplicación <em>AppKey</em> pulsando <em>BIND KEY</em> (antes necesitas crear
+la clave desde la pestaña <em>Settings</em>) y (2) suscribir el modelo al grupo con <em>SUBSCRIBE</em>:</p>
 <p><img alt="" src="img/APP/09_generic_onoff_client_bindkey.png" />
 <img alt="" src="img/APP/10_suscrito_sala_estar.png" /></p>
-<p>Si vuelves a la pestaña <em>Groups</em> y seleccionas el grupo, verás que aparece una luz por cada servidor/modelo suscrito:</p>
+<p>Finalmente, si vuelves a la pestaña <em>Groups</em> y seleccionas el grupo, verás que aparece una luz por
+cada modelo servidor suscrito:</p>
 <p><img alt="" src="img/APP/11_estado_sala_estar.png" /></p>
-<p>En este punto, si estás monitorizando la salida de todos los ESP32 de tu red mesh, verás que el
-estado de los LED cambia a petición de la aplicación. Además, verás que también
-cambia si presionas el botón <em>BOOT</em> del interruptor (cliente) en la
-placa.</p>
+<p>En este punto, si estás monitorizando la salida de los ESP32 de tu red BLE mesh, verás que el estado de
+las luces (los LEDs de las placas) cambia a petición de la aplicación. Además, verás que también cambia
+al presionar el botón <em>BOOT</em> del interruptor (EPS32 cliente).</p>
 <div class="admonition danger">
 <p class="admonition-title">Ejercicio 2</p>
-<p>El cliente envía, tras presionar el botón <em>BOOT</em>, el mensaje de tipo <em>Set</em> a todos
-los nodos de la red. Modifícalo para que únicamente se envíe a los nodos suscritos
-al grupo. Prueba a desuscribir uno o varios modelos del grupo y verás cómo ya no reciben los
-mensajes de solicitud de cambio de estado. Finalmente, vuelve a suscribir uno de los modelos
-desuscritos.</p>
+<p>El cliente envía, tras presionar el botón <em>BOOT</em>, un mensaje de tipo <em>Set</em> a todos los nodos de la red BLE mesh. Modifícalo para que únicamente se envíe a los nodos suscritos al grupo. Prueba a desuscribir uno o varios modelos del grupo y comprueba cómo dejan de recibir los mensajes de solicitud de cambio de estado.</p>
 </div>
 <h2 id="modelo-sensor">Modelo <em>Sensor</em></h2>
 <p>En el ejemplo <strong><em>sensor_models</em></strong> se implementan tanto un cliente del modelo <em>Sensor</em> (que además es
-aprovisionador) como un servidor del modelo <em>Sensor</em> configurable.</p>
-<p>El modelo <em>Sensor Server</em> permite exponer datos de sensores. El modelo <em>Sensor Client</em> se utiliza
-para consumir los valores de sensores (<em>Sensor States</em>) expuestos por el servidor:</p>
+aprovisionador) como un servidor del modelo <em>Sensor</em>.</p>
+<p>El modelo <em>Sensor Server</em> permite exponer datos estandarizados de sensores. El modelo <em>Sensor Client</em>
+se utiliza para consumir los valores de los sensores (<em>Sensor States</em>) expuestos por el servidor:</p>
 <ul>
-<li>Estado <em>Sensor Descriptor</em>: describe los datos del sensor (ID, tipo, unidad de medida, rango de valores).</li>
+<li>Estado <em>Sensor Descriptor</em>: describe los datos del sensor (ID, tipo, unidad de medida, rango de
+  valores, etc).</li>
 <li>Estado <em>Sensor Cadence</em>: controla la frecuencia de actualización de los datos del sensor.</li>
 <li>Estado <em>Sensor Settings</em>: controla los parámetros del sensor. Por ejemplo,
   podría indicar su sensibilidad y puede ser ajustado remotamente para
-  prevenir que un sensor de movimiento se disparase ante pequeños movimientos.</li>
-<li>Estado <em>Sensor Data</em>: contiene los valores reales medidos por el sensor. Realmente,
-  representa uno o más pares <em>Property ID</em>-<em>Valor</em>.</li>
-<li>Estado <em>Sensor Series Column/Row</em>: solo utilizado si se considera cada uno de los
-  valores como perteneciente a una serie temporal de datos.</li>
+  prevenir que un sensor de movimiento se dispare ante pequeños movimientos.</li>
+<li>Estado <em>Sensor Data</em>: contiene los valores reales medidos por el sensor. Representa uno o más
+  pares <em>Property ID</em>-<em>Valor</em>.</li>
+<li>Estado <em>Sensor Series</em>: permite consultar los valores de una serie de mediciones.</li>
 </ul>
 <p>En el ejemplo <em>sensor_client</em>, el dispositivo actúa tanto de cliente como de aprovisionador.
-Una vez que el dispositivo servidor es provisionado y configurado, los
+Una vez que el dispositivo servidor ha sido aprovisionado y configurado, los
 usuarios pueden presionar el botón <em>BOOT</em> de la placa para enviar una petición al servidor,
-el cual responderá con los distintos estados del sensor en orden (<em>Descriptor</em>, <em>Setting</em>, <em>Cadence</em>...).</p>
-<p>En el ejemplo <em>sensor_server</em>, el dispositivo no aprovisionado implementa un modelo
-<em>Sensor Server</em>. El servidor soporta dos instancias de estados: la primera
-(<em>Property ID 0x0056</em>) representaría la temperatura <em>Indoor</em>; la segunda
-(<em>Property ID 0x005B</em>) representaría la temperatura <em>Outdoor</em>. Todos los datos
+el cual responderá con los distintos estados del sensor en orden (<em>Descriptor</em>, <em>Cadence</em>,
+<em>Settings</em>...).</p>
+<p>En el ejemplo <em>sensor_server</em>, el dispositivo no aprovisionado implementa un modelo <em>Sensor Server</em>.
+El servidor soporta dos propiedades de sensor: la primera (<em>Property ID 0x0056</em>) representa la
+temperatura <em>Indoor</em>; la segunda (<em>Property ID 0x005B</em>) la temperatura <em>Outdoor</em>. Todos los datos
 en estos ejemplos están preinicializados.</p>
 <h3 id="puesta-en-marcha">Puesta en marcha</h3>
-<p>En primer lugar, arranca un nodo cliente/aprovisionador y monitoriza
-su salida. Cuando un/a compañero/a arranque un nodo servidor, verás que es
-provisionado por tu cliente, otorgándole una dirección <em>unicast</em>. Anótala.</p>
-<p>El funcionamiento general del ejemplo es el siguiente:</p>
+<p>En primer lugar, arranca un nodo cliente/aprovisionador y monitoriza su salida. Cuando se inicie un nodo
+servidor, observarás que es aprovisionado por el cliente. El funcionamiento general del ejemplo es el
+siguiente:</p>
 <ol>
-<li>El dispositivo <em>A</em> ejecuta el ejemplo <em>sensor_client</em>, mientras que el dispositivo <em>B</em> ejecuta el
-  ejemplo <em>sensor_server</em>.</li>
-<li><em>A</em> actúa como aprovisionador. Cuando detecta el dispositivo no provisionado <em>B</em>,
-  inicia el proceso de aprovisionamiento y le asigna una dirección <em>unicast</em>.</li>
+<li>El dispositivo <em>A</em> ejecuta el ejemplo <em>sensor_client</em>, mientras que el dispositivo <em>B</em> ejecuta
+   <em>sensor_server</em>.</li>
+<li><em>A</em> actúa como aprovisionador. Cuando <em>A</em> detecta el dispositivo no aprovisionado <em>B</em>, inicia el
+   proceso de aprovisionamiento y le asigna una dirección <em>unicast</em>.</li>
 <li>En <em>A</em>, cada pulsación del botón <em>BOOT</em> supondrá una petición al nodo <em>B</em>.</li>
 <li>Estas peticiones serán, sucesivamente y en este orden:<ul>
 <li><em>Sensor Descriptor</em>.</li>
@@ -628,29 +608,19 @@ provisionado por tu cliente, otorgándole una dirección <em>unicast</em>. Anót
 </ol>
 <div class="admonition danger">
 <p class="admonition-title">Ejercicio 3</p>
-<p>Estudia el código del cliente y del servidor, y observa a qué nodo se envían
-las peticiones desde el cliente, qué operación se solicita en cada
-pulsación de botón <em>BOOT</em> y qué datos devuelve el servidor en cada caso.</p>
+<p>Estudia el código del cliente y del servidor y observa cómo y a qué dirección se envían las peticiones desde el cliente, qué operación se solicita en cada pulsación de botón <em>BOOT</em> y qué datos devuelve el servidor en cada caso.</p>
 </div>
 <div class="admonition danger">
 <p class="admonition-title">Ejercicio 4</p>
-<p>Modifica el código para que los valores consultados
-en cada pulsación del botón <em>BOOT</em> no sean únicamente los del modelo
-del último nodo aprovisionado, sino que se consulten de forma secuencial 
-los valores <em>Sensor Data</em> de todos los nodos aprovisionados.
-Así, si hay tres nodos aprovisionados, cada pulsación devolverá
-el valor de <em>Sensor Data</em> de uno de ellos, siguiendo el orden de aprovisionamiento.</p>
+<p>Modifica el código para que los valores consultados en cada pulsación del botón <em>BOOT</em> no sean únicamente los del modelo del último nodo aprovisionado, sino que se consulten de forma secuencial los valores <em>Sensor Data</em> de todos los nodos aprovisionados. Así, si hay tres nodos aprovisionados, cada pulsación devolverá el valor de <em>Sensor Data</em> de uno de ellos, siguiendo el orden de aprovisionamiento.</p>
 </div>
 <div class="admonition danger">
 <p class="admonition-title">Ejercicio 5</p>
-<p>Modifica el código para que ahora solo se aprovisione automáticamente a aquellos
-nodos autorizados. Aplica el filtro por UUID.</p>
+<p>Modifica el código para que solo se aprovisione automáticamente a aquellos nodos autorizados. Aplica el filtro por UUID.</p>
 </div>
 <div class="admonition danger">
 <p class="admonition-title">Ejercicio 6</p>
-<p>Modifica el código del servidor para que los valores de temperatura cambien
-aleatoriamente de forma periódica. Implementa esta funcionalidad mediante
-una tarea de FreeRTOS.</p>
+<p>Modifica el código del servidor para que los valores de temperatura cambien aleatoriamente de forma periódica. Implementa esta funcionalidad mediante una tarea de FreeRTOS.</p>
 </div></div>
             </div>
         </div>
