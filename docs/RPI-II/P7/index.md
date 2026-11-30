@@ -1,43 +1,44 @@
-# Práctica 7. El protocolo LWM2M
+# Práctica 7. El protocolo LwM2M
 
 ## Objetivos
 
-* Familiarizarse con el protocolo LWM2M, tanto en la interacción con servidores
+* Familiarizarse con el protocolo LwM2M, tanto en la interacción con servidores
 como en la generación y definición de objetos y recursos.
-* Familiarizarse con el protocolo de *bootstrapping* LWM2M y entender su
+* Familiarizarse con el protocolo de *bootstrapping* LwM2M y entender su
 importancia en entornos reales.
-* Conocer dos herramientas para el desarrollo de sistemas basados en LWM2M:
-Wakaama y Leshan.
+* Conocer tres herramientas para el desarrollo de sistemas basados en LwM2M:
+  Wakaama, Leshan y Anjay.
 * Experimentar con el proceso de definición de objetos en Wakaama.
 * Observar y poner en marcha un proceso de provisionamiento (*bootstrapping*)
 usando Wakaama.
-* Desplegar servidores locales LWM2M usando tanto Wakaama como Leshan.
+* Desplegar servidores locales LwM2M usando tanto Wakaama como Leshan.
+* Experimentar con un cliente LwM2M sobre ESP32 utilizando Anjay.
 
-## El protocolo LWM2M
+## El protocolo LwM2M
 
-OMA Lightweight M2M (LWM2M) es un protocolo impulsado por la Open Mobile
+OMA Lightweight M2M (LwM2M) es un protocolo impulsado por la Open Mobile
 Alliance para la comunicación M2M entre dispositivos y su gestión en entornos
-IoT. LWM2M se construye por defecto sobre el protocolo CoAP, y soporta, a nivel de 
+IoT. LwM2M se construye por defecto sobre el protocolo CoAP, y soporta, a nivel de 
 transporte, el protocolo UDP (en versiones recientes soporta también otros protocolos de transporte). 
-Entre las funcionalidades básicas de LWM2M destacan la existencia de servidores
-LWM2M, *bootstrapping*, control de acceso, gestión de dispositivos, 
+Entre las funcionalidades básicas de LwM2M destacan la existencia de servidores
+LwM2M, *bootstrapping*, control de acceso, gestión de dispositivos, 
 actualizaciones de *firmware*, localización o estadísticas de conectividad. 
 Además, soporta seguridad a través de DTLS.
 
-Concretamente, la primera especificación de LWM2M (versión 1.0) introdujo las
+Concretamente, la primera especificación de LwM2M (versión 1.0) introdujo las
 siguientes características básicas:
 
 - Definición de un modelo simple para la definición de recursos, basado en objetos.
 - Definición de operaciones de creación, consulta, modificación, borrado y 
   configuración de recursos.
 - Observación/notificación sobre recursos.
-- Soporte para formato de datos JSON, texto plano y TLV.
-- Colas de mensajes para soportar modos de bajo consumo en dispositivos.
-- Soporte para múltiples servidores LWM2M.
-- Objetos básicos LWM2M: Seguridad, Servidor, Control de Acceso, Dispositivo,
+- Soporte para formatos de datos JSON, texto plano, binario opaco y TLV.
+- Soporte para modos de bajo consumo en dispositivos mediante *Queue Mode*.
+- Soporte para múltiples servidores LwM2M.
+- Objetos básicos LwM2M: Seguridad, Servidor, Control de Acceso, Dispositivo,
 Conectividad, Actualización de Firmware, Localización, Estadísticas de 
 Conectividad. Para más información sobre los objetos predefinidos, 
-consulta el [siguiente enlace](http://www.openmobilealliance.org/wp/omna/lwm2m/lwm2mregistry.html).
+consulta el [registro de objetos LwM2M](https://github.com/OpenMobileAlliance/lwm2m-registry).
 
 Versiones subsiguientes del protocolo (1.1 y 1.2) introdujeron características
 adicionales, como por ejemplo:
@@ -45,39 +46,39 @@ adicionales, como por ejemplo:
 - Mejora del proceso de *bootstrapping*.
 - Mejora del soporte para PKI.
 - Soporte para TCP/TLS.
-- Soporte para CBOR.
+- Soporte para SenML JSON y SenML CBOR.
 - Soporte para MQTT y HTTP como protocolos subyacentes.
 
-## Implementaciones LWM2M
+## Implementaciones LwM2M
 
-En la presente práctica, utilizaremos dos paquetes de *software* pertenecientes
-al proyecto Eclipse IoT, ambos con soporte completo para LWM2M. Cada uno de
-ellos presenta ventajas e inconvenientes que es necesario conocer. 
+En la presente práctica, utilizaremos inicialmente dos paquetes de *software*
+pertenecientes al proyecto Eclipse IoT, ambos con soporte para LwM2M. Cada uno
+de ellos presenta ventajas e inconvenientes que es necesario conocer.
 
 ### Eclipse Wakaama
 
 Eclipse Wakaama es un conjunto de ficheros fuente escritos en C que permiten ser integrados
 en cualquier proyecto para proporcionar funcionalidad de *cliente*, *servidor*
-y *servidor de bootstrap* LWM2M hasta su versión 1.1. 
+y *servidor de bootstrap* LwM2M hasta su versión 1.1. 
 En el lado cliente, Wakaama permite la 
 definición de objetos conforme al estándar, así como la recepción de comandos
 desde servidores y su enrutado hacia el objeto u objetos correspondientes. Desde
 el punto de vista servidor, Wakaama proporciona APIs para enviar comandos a 
-clientes LWM2M registrados. 
+clientes LwM2M registrados. 
 
-Todo el proyecto es compatible con POSIX, y en esta práctica experimentaremos 
-con su funcionalidad trabajando desde Linux (modo cliente, servidor y 
-servidor de *bootstrap*) y desde el ESP32 (modo cliente).
+Todo el proyecto es compatible con POSIX, y en esta práctica experimentaremos
+con su funcionalidad trabajando desde Linux (modo cliente, servidor y
+servidor de *bootstrap*).
 
 #### Instalación
 
-Utilizaremos una versión específica que permitirá ser ejecutada tanto en 
-Linux como en el ESP32. Para ello, clonamos en primer lugar la versión 
-correspondiente del proyecto (es importante que utilices este
+Utilizaremos una versión específica de Wakaama para garantizar la compatibilidad
+con las instrucciones de la práctica. Para ello, clonamos en primer lugar la
+versión correspondiente del proyecto (es importante que utilices este
 *commit* específico):
 
 ```sh
-git clone https://github.com/eclipse/wakaama.git
+git clone https://github.com/eclipse-wakaama/wakaama.git
 cd wakaama
 git reset --hard 31d64c0c41fae9653c1fa53ef58d1a44e49017fa
 ```
@@ -87,12 +88,12 @@ la práctica, todos dentro del directorio `examples`:
 
 * `bootstrap_server`: implementa un servidor de *bootstrap* con línea de 
   comandos propia.
-* `client`: implementa un cliente complejo, con definición de nueve objetos
-  que siguen las especificaciones de la OMA más uno propio, 
-  y soporte para *bootstrapping*.
+* `client`: implementa un cliente complejo, con definición de ocho objetos
+  que siguen las especificaciones de la OMA más uno propio, y soporte para
+  *bootstrapping*.
 * `lightclient`: implementa un cliente sencillo, con definición de tres objetos
   según especificaciones OMA y un cuarto objeto propio.
-* `server`: implementa un servidor LWM2M que ofrece línea de comandos para
+* `server`: implementa un servidor LwM2M que ofrece línea de comandos para
   la interacción con clientes registrados.
 
 El modo de compilar cada uno de los ejemplos es exactamente el mismo:
@@ -112,22 +113,22 @@ Si todo ha ido bien, deberías tener un binario distinto en el directorio
 ### Eclipse Leshan
 
 Eclipse Leshan es un proyecto alternativo que proporciona implementaciones en
-Java de clientes, servidores y servidores de *bootstrap* LWM2M, y está especialmente
+Java de clientes, servidores y servidores de *bootstrap* LwM2M, y está especialmente
 diseñado para ser adaptable y extensible, permitiendo a los desarrolladores 
-implementar sus propias versiones de cada uno de los tres anteriores elmentos
-adaptados a sus necesidades específicas. Al igual que Wakaama, Leshan proporciona
-la definición e interacción con objetos IPSO, construcción sobre DTLS y
-utilización de CoAP como protocolo subyacente.
+implementar sus propias versiones de cada uno de los tres anteriores elementos
+adaptados a sus necesidades específicas. Al igual que Wakaama, Leshan permite
+la definición e interacción con objetos LwM2M, incluidos los objetos IPSO, y
+la utilización de CoAP como protocolo subyacente, con soporte para DTLS.
 
 Además, el proyecto proporciona dos servidores de test que resultan muy útiles
  a la hora de desarrollar, véase:
 
-- Servidor LWM2M en [leshan.eclipseprojects.io](https://leshan.eclipseprojects.io/), disponible en *coap://leshan.eclipseprojects.io:5683 y coaps://leshan.eclipseprojects.io:5684*.
+- Servidor LwM2M en [leshan.eclipseprojects.io](https://leshan.eclipseprojects.io/), disponible en *coap://leshan.eclipseprojects.io:5683 y coaps://leshan.eclipseprojects.io:5684*.
 - Servidor de *bootstrap* en [leshan.eclipseprojects.io/bs](https://leshan.eclipseprojects.io/bs/), disponible en *coap://leshan.eclipseprojects.io:5783 y coaps://leshan.eclipseprojects.io:5784*.
 
 #### Instalación
 
-Instala en primer lugar los prerequisitos necesarios para la correcta instalación
+Instala en primer lugar los prerrequisitos necesarios para la correcta instalación
 de Leshan (pueden variar en función de tu distribución Linux):
 
 ```sh
@@ -138,7 +139,7 @@ sudo apt-get install openjdk-17-jdk maven git-core
 Clona el repositorio oficial de Leshan desde la siguiente dirección:
 
 ```sh
-git clone https://github.com/eclipse/leshan.git
+git clone https://github.com/eclipse-leshan/leshan.git
 ```
 
 Por último, compila el proyecto:
@@ -148,7 +149,7 @@ cd leshan
 mvn clean install
 ```
 
-Tras la fase de instalación, podrás lanzar tanto el servidor LWM2M:
+Tras la fase de instalación, podrás lanzar tanto el servidor LwM2M:
 
 ```sh
 java -jar leshan-demo-server/target/leshan-demo-server-*-SNAPSHOT-jar-with-dependencies.jar 
@@ -165,19 +166,19 @@ java -jar leshan-demo-bsserver/target/leshan-demo-bsserver-*-SNAPSHOT-jar-with-d
 La opción `-h` te permitirá observar la ayuda del servidor.
 
 En ambos casos, la salida asociada a la ejecución de los servidores nos 
-indicarán la URL que podremos consultar desde cualquier navegador para 
+indicará la URL que podremos consultar desde cualquier navegador para 
 obtener información del mismo, así como la URL y puerto de escucha de cada
 uno, que deberemos indicar en los clientes correspondientes.
 
 !!! note "Tarea"
-    Instala Eclipse Leshan y arranca el servidor LWM2M. Accede a la página
-    web de gestión y comprueba que efectivamente funciona. A continucación,
-    detenlo y haz lo propio con el servidor de *bootstrapping*.
+    Instala Eclipse Leshan y arranca el servidor LwM2M. Accede a la página
+    web de gestión y comprueba que efectivamente funciona. A continuación,
+    detén el servidor y haz lo propio con el servidor de *bootstrapping*.
 
-## Eclipse Wakaama. Cliente y servidor LWM2M
+## Eclipse Wakaama. Cliente y servidor LwM2M
 
 El objetivo principal de esta parte de la práctica será disponer de un sistema
-completo LWM2M basado en un cliente y dos servidores (uno LWM2M, otro de
+completo LwM2M basado en un cliente y dos servidores (uno LwM2M, otro de
 *bootstrapping*), todos funcionando bajo Eclipse Wakaama.
 
 Para ello, en primer lugar, arrancaremos el servidor Wakaama en una de las
@@ -216,7 +217,7 @@ comando concreto:
 Result will be displayed asynchronously.
 ```
 
-Si en este instante listamos un los clientes registrados, veremos que no
+Si en este instante listamos los clientes registrados, veremos que no
 hay ninguno:
 
 ```sh
@@ -225,7 +226,7 @@ No client.
 ```
 
 En segundo lugar, vamos a arrancar el cliente Wakaama. Por defecto, este cliente
-intentará conectar con un servidor LWM2M existente en `localhost`, puerto 
+intentará conectar con un servidor LwM2M existente en `localhost`, puerto 
 5683. En cualquier caso, estos valores pueden modificarse en la propia 
 invocación (consulta la opción `-h` para más información sobre parámetros
 disponibles):
@@ -268,9 +269,9 @@ Además, el cliente ha pasado desde un estado `STATE_REGISTERING` a un estado
 `STATE_READY`, lo que significa que se ha registrado correctamente en el 
 servidor con el nombre `testlwm2mclient`.
 
-Observa ahora la salida del servidor, y verás que éste ha realizado un 
-proceso de descubrimiento de recursos en el cliente conectado. Concretamente,
-el servidor reporta la información relativa al nuevo cliente conectado:
+Observa ahora la salida del servidor, y verás que este muestra la información
+relativa a los objetos e instancias proporcionada por el cliente durante el
+proceso de registro:
 
 ```sh
 New client #0 registered.
@@ -301,7 +302,7 @@ el cliente implementa nueve objetos distintos:
 * *Server Object* (`id=1`).
 * *Access Control Object* (`id=2`), como un simple esqueleto, sin funcionalidad asociada.
 * *Device Object* (`id=3`), que contiene (y devuelve) valores específicos 
-codificados en base al apéndice E de la especificación técnica de LWM2M.
+codificados en base al apéndice E de la especificación técnica de LwM2M.
 * *Connectivity Monitoring Object* (`id=4`), como un simple esqueleto, sin funcionalidad.
 * *Firmware Update Object* (`id=5`), como un simple esqueleto, sin funcionalidad.
 * *Location Object* (`id=6`), como un simple esqueleto, sin funcionalidad.
@@ -310,17 +311,17 @@ codificados en base al apéndice E de la especificación técnica de LWM2M.
 
 Objetos:
 
-|Objeto |  ID   | Multiples Instancias| Obligatorio |
+|Objeto |  ID   | Múltiples instancias| Obligatorio |
 |-------|-------|--------------------|-----------|
 |Test   | 31024 |    Sí              |    No     |
 
-Recurso:
+Recursos:
 
 | Nombre | ID | Operaciones| Múltiples Instancias | Obligatorio |  Tipo   | Rango |
 |------|----|------------|-----------|-----------|---------|-------|
-| test |  1 |    R/W     |    No     |    Yes    | Integer | 0-255 |
-| exec |  2 |     E      |    No     |    Yes    |         |       |
-| dec  |  3 |    R/W     |    No     |    Yes    |  Float  |       |
+| test |  1 |    R/W     |    No     |    Sí    | Integer | 0-255 |
+| exec |  2 |     E      |    No     |    Sí    |         |       |
+| dec  |  3 |    R/W     |    No     |    Sí    |  Float  |       |
 
 En el cliente, el comando `dump` nos permitirá observar el contenido de una 
 instancia determinada de un objeto, o de todas ellas. En el servidor, el
@@ -361,9 +362,9 @@ Como has podido observar, el ejemplo de cliente define una serie de objetos,
 algunos especificados por la OMA, y otros personalizados. En este último
 caso, al que nos referiremos como `test_object`, se utilizan e ilustran 
 algunas de las funcionalidades básicas de Wakaama como infraestructura
-para el desarrollo de Smart Objects vía LWM2M.
+para el desarrollo de Smart Objects vía LwM2M.
 
-Observa tanto el código del cliente LWM2M (fichero fuente `lwm2mclient.c` del
+Observa tanto el código del cliente LwM2M (fichero fuente `lwm2mclient.c` del
 ejemplo `client`) como la definición del objeto de test (fichero fuente
 `test_object.c`). 
 
@@ -378,10 +379,10 @@ para el resto de objetos definidos (obviamente podrían existir más), con un
 fichero fuente donde se define el comportamiento de cada uno de ellos.
 
 Uno de estos objetos es `test_object.c`. La principal función de entrada
-a este módulo es precisamente `get_test_object()`. Observa que, en ella, 
-se define el identificador del objeto, así como cada uno de los recursos que
-expone (en este caso, tres), sus valores iniciales, 
-y las funciones que se utilizarán como *callbacks* asociados a cada posible operación:
+a este módulo es precisamente `get_test_object()`. Observa que, en ella, se
+define el identificador del objeto, se crean e inicializan tres instancias
+del mismo y se establecen las funciones que se utilizarán como *callbacks*
+asociados a cada posible operación:
 
 ```c
   lwm2m_object_t * testObj;
@@ -475,14 +476,15 @@ devolviéndose el error correspondiente en caso de no existir (puedes
 comprobar esta funcionalidad solicitando desde el servidor la lectura de 
 una instancia inexistente).
 
-El parámetro `numDataP` nos indica el recurso concreto que se desea leer, o
-todos si dicho valor es 0.
+El valor apuntado por `numDataP` nos indica el número de recursos que se desean
+leer, cuyos identificadores se encuentran en `dataArrayP`. Si dicho valor es 0,
+se solicita la lectura de todos los recursos legibles de la instancia.
 
 Tras tomar el valor actual a servir, éste se codifica en función del tipo de
 datos predefinido para el recurso específico solicitado. En caso de no 
 estar soportado el método para un recurso específico, se devuelve el error
-correspondiente (en este caso `405`). En caso de solicitar un recurso inexistente,
-se devuelve el error `404`.
+correspondiente (en este caso `4.05`). En caso de solicitar un recurso inexistente,
+se devuelve el error `4.04`.
 
 !!! note "Tarea"
     Comprueba que el comportamiento del objeto de test es el esperado, interactuando
@@ -492,19 +494,19 @@ se devuelve el error `404`.
 
 ## Eclipse Wakaama. *Bootstrapping*
 
-En este punto, el cliente Wakaama se conecta directamente con el servidor 
-que hemos lanzado, y cuya dirección IP y puerto son los proporcionados por 
-defecto en el código. Llevado el cliente a un sensor, esto haría que nunca
-pudiese variar, durante el ciclo de vida del mismo, el servidor (o servidores)
-a los que conecta. Esto hace también que un cliente pueda únicamente conectar
-con un servidor LWM2M, cuando en algunas ocasiones es deseable replicar los
-mensajes enviados a múltiples servidores, bien por razones de tolerancia
-a fallos, o bien por necesidades de la aplicación.
+En este punto, el cliente Wakaama se conecta directamente con el servidor
+que hemos lanzado, y cuya dirección IP y puerto son los proporcionados por
+defecto en el código. Si esta configuración estuviese fijada en el *firmware*
+de un sensor, modificarla durante su ciclo de vida requeriría actualizar dicho
+*firmware* o disponer de algún mecanismo adicional de configuración. Además,
+en algunas ocasiones es deseable que un cliente pueda conectarse a múltiples
+servidores, bien por razones de tolerancia a fallos, o bien por necesidades
+de la aplicación.
 
 Para solucionar este problema, los *firmwares* de fábrica suelen conocer únicamente
 la dirección o direcciones fijas de uno o varios servidores de *bootstrap* que,
 ante peticiones de provisionamiento, proporcionan al cliente las credenciales
-de seguridad y las direcciones de los servidores LWM2M en los que deben 
+de seguridad y las direcciones de los servidores LwM2M en los que deben 
 registrarse. Así, resulta sencillo manejar dinámicamente ambos aspectos sin necesitar
 *reflashear* el *firmware* del sensor.
 
@@ -522,30 +524,30 @@ función del contenido del fichero, que sigue las siguientes directivas:
 
 Las secciones soportadas son `[Server]` y `[Endpoint]`.
 
-**[Server]** describe una cuenta en un servidor LWM2M:
+**[Server]** describe una cuenta en un servidor LwM2M:
 
 Las claves soportadas en esta sección son:
 
   - id: Identificador del servidor. (OBLIGATORIO).
-  - uri: URI del servidor LWM2M (OBLIGATORIO).
+  - uri: URI del servidor LwM2M (OBLIGATORIO).
   - bootstrap: YES o NO. Determina si este servidor es un servidor de bootstrap. Su valor por defecto es NO.
   - lifetime: tiempo de vida del registro (opcional).
-  - security: modo de seguridad. Valores soportados: NoSec, PSK, RPK and
+  - security: modo de seguridad. Valores soportados: NoSec, PSK, RPK y
               Certificate (OBLIGATORIO).
-  - public: clave pública o identidad del cliente, definida por el recurso
-            `/0/x/3`.
-  - server: clave pública del servidor, definida por el recurso `/0/x/4`.
-  - secret: clave privada definida por el recurso `/0/x/5`.
+  - public: clave pública, certificado o identidad del cliente, definida por el
+            recurso `/0/x/3`.
+  - server: clave pública o certificado del servidor, definido por el recurso `/0/x/4`.
+  - secret: clave privada o clave precompartida (PSK), definida por el recurso `/0/x/5`.
 
-**[Endpoint]** contiene las operaciones de *bootstrapping* Si no se especifica
+**[Endpoint]** contiene las operaciones de *bootstrapping*. Si no se especifica
 un nombre (Name) las operaciones se enviarán a cualquier cliente desconocido
-que solicite *bootstrapping*
+que solicite *bootstrapping*.
 Si se especifica, las operaciones se enviarán sólo al cliente con el correspondiente
 nombre. Las operaciones se envían en el orden definido en el fichero.
 
 Las claves soportadas en esta sección son:
   - Name: Nombre del cliente (OPCIONAL).
-  - Delete: Debe ser una URI LWM2M válida, incluida `/`. Envía una operación
+  - Delete: Debe ser una URI LwM2M válida, incluida `/`. Envía una operación
 delete en la URI indicada.
   - Server: [Value] es un ID de servidor que debe existir en la sección correspondiente.
 Envía operaciones de escritura sobre el objeto correspondiente del cliente para
@@ -556,12 +558,12 @@ definir el servidor sobre el que debe conectar.
     *bootstrapping* proporcionado. Puedes de momento obviar los parámetros referentes
     a seguridad.
 
-!!! note "Tarea entregable"
+!!! danger "Tarea entregable"
     Modifica el fichero de configuración para que, ante la petición de un cliente
-    con nombre determinado, conecte, por este orden, a un servidor LWM2M en la 
-    máquina local, y al servidor de pruebas de Leshan en Internet. Además, elimina
-    cualquier intento de borrado de recursos en la información de *bootstrapping* 
-    para dicho cliente.
+    con nombre determinado, se configure una cuenta para un servidor LwM2M en la
+    máquina local y otra para el servidor de pruebas de Leshan en Internet. Además,
+    elimina cualquier intento de borrado de recursos en la información de
+    *bootstrapping* para dicho cliente.
 
 Para arrancar el servidor *bootstrap*, basta con ejecutar (puedes utilizar
 otro fichero de configuración):
@@ -570,7 +572,7 @@ otro fichero de configuración):
 ./build/bootstrap_server -f bootstrap_server.ini
 ```
 
-El servidor quedará a la espera de peticiones por parte del cualquier cliente
+El servidor quedará a la espera de peticiones por parte de cualquier cliente
 en el puerto 5685, tal y como indica su salida. Se puede forzar un proceso
 de *bootstrapping* con el comando `boot`, pero en este punto no es necesario.
 
@@ -584,7 +586,7 @@ dispositivo que te permita diferenciarlo de cualquier otro*:
 ```sh
 ./lwm2mclient -4 -h localhost -p 5685 -b -c -n midispositivo
 Trying to bind LWM2M Client to port 56830
-LWM2M Client "testlwm2mclient" started on port 56830
+LWM2M Client "midispositivo" started on port 56830
 > New Battery Level: 38
 value changed!
 Opening connection to server at localhost:5685
@@ -606,34 +608,35 @@ a través de la dirección [leshan.eclipseprojects.io](https://leshan.eclipsepro
 
 ## Eclipse Leshan. Despliegue de un servidor local
 
-En este punto, tu cliente debería estar conectado tanto a tu servidor LWM2M Wakaama
+En este punto, tu cliente debería estar conectado tanto a tu servidor LwM2M Wakaama
 local, como a un servidor Leshan en la nube. Aprovecha esta situación para observar
-las funcionalides del servidor Leshan. Deberías, para un dispositivo con nombre
+las funcionalidades del servidor Leshan. Deberías, para un dispositivo con nombre
 *"foo"* observar algo como esto:
 
 ![](img/leshan_foo.png)
 
-Observa que todos y cada uno de los objetos de los que hablamos anteriormente
-se muestran ahora en pantalla tras el proceso de registro. Además, para aquellos
-que son bien conocidos (estandarizados por la OMA), se muestran nombres legibles,
-no sólo URIs. 
+Observa que los objetos e instancias anunciados por el cliente durante el
+proceso de registro se muestran ahora en pantalla. Además, para aquellos que
+son bien conocidos (estandarizados por la OMA), se muestran nombres legibles,
+no solo URIs.
 
 !!! note "Tarea"
-    Busca y observa el recurso que te indica el nivel de batería del cliente, y 
-    observa cómo se actualiza automáticamente cuando varía en el cliente (verás 
-    a la vez un cambio en el servidor y un mensaje en el cliente). Interactúa
+    Busca el recurso que te indica el nivel de batería del cliente (`/3/0/9`),
+    activa su observación (*Observe*) y observa cómo se actualiza automáticamente
+    cuando varía en el cliente (verás a la vez un cambio en el servidor y un
+    mensaje en el cliente). Interactúa
     con el objeto de *test* que se definió anteriormente. En todos los casos,
     observa que, efectivamente, el tráfico generado corresponde al esperado.
 
 Para replicar dicha instalación en tu máquina local, rescata la instalación
 de Leshan que realizaste en la primera parte de la práctica, y arranca el 
-servidor LWM2M usando la siguiente orden:
+servidor LwM2M usando la siguiente orden:
 
 ```sh
 java -jar leshan-demo-server/target/leshan-demo-server-*-SNAPSHOT-jar-with-dependencies.jar
 ```
 
-!!! note "Tarea entregable"
+!!! danger "Tarea entregable"
     Arranca el servidor Leshan para que escuche en un puerto diferente al que 
     está escuchando ya el servidor Wakaama, para que puedan convivir en la misma 
     máquina. Modifica tu proceso de provisionamiento para que el cliente o clientes
@@ -642,7 +645,7 @@ java -jar leshan-demo-server/target/leshan-demo-server-*-SNAPSHOT-jar-with-depen
 !!! danger "Tarea entregable"
     El principal objetivo de esta parte es que seas capaz de definir un objeto 
     e instanciarlo, con una cantidad de recursos suficientemente rica como para
-    observar y ejercitar las capacidades de LWM2M en general, y de Eclipse
+    observar y ejercitar las capacidades de LwM2M en general, y de Eclipse
     Wakaama en particular. Por ello, se pide que definas, en primer lugar, 
     uno o múltiples objetos y sus recursos que podrían formar parte de un 
     hipotético sensor IoT. En segundo lugar, se pide que, siguiendo las 
@@ -655,7 +658,7 @@ java -jar leshan-demo-server/target/leshan-demo-server-*-SNAPSHOT-jar-with-depen
 
 Anjay es una librería C que implementa el protocolo OMA LwM2M y está especialmente orientada al desarrollo de clientes en nodos IoT. El proyecto fue creado y es mantenido activamente por AVSystem y la documentación puede consultarse en el siguiente [enlace](https://avsystem.github.io/Anjay-doc/index.html).
 
-Anjay está disponible como [componente ESP-IDF](https://github.com/AVSystem/Anjay-esp32-client) y continuación vamos a probar un cliente para la placa ESP32-DevKitC. Para el ello es preciso descargar el código mediante los siguietes comandos:
+AVSystem proporciona un [ejemplo de cliente LwM2M para ESP32 basado en Anjay](https://github.com/AVSystem/Anjay-esp32-client), integrado como componente de ESP-IDF, y a continuación vamos a probarlo sobre la placa ESP32-DevKitC. Para ello es preciso descargar el código mediante los siguientes comandos:
 
 ```sh
 git clone https://github.com/AVSystem/Anjay-esp32-client.git
@@ -664,7 +667,7 @@ git submodule update --init --recursive
 ```
 
 !!! note "Tarea"
-    Abre el proyecto con la extensión ESP-IDF, configúralo para conectarlo al servidor Leshan local (sin seguridad) y prúebalo. Presta especial atención tanto al uso como a la implementación el objeto *push button*.
+    Abre el proyecto con la extensión ESP-IDF, configúralo para conectarlo al servidor Leshan local (sin seguridad) y pruébalo. Ten en cuenta que debes utilizar una dirección IP del servidor accesible desde el ESP32, no `localhost`. Presta especial atención tanto al uso como a la implementación del objeto *push button*.
 
 !!! danger "Tarea entregable (opcional)"
-    Implementar en Anjay el objeto definido en la sección anterior (no es necesario emplear *bootstrapping*).
+    Implementa en Anjay el objeto definido en la sección anterior (no es necesario emplear *bootstrapping*).
