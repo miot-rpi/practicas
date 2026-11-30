@@ -29,6 +29,7 @@
 | 4        | 23/11 | [MQTT (2) - ESP32](RPI-II/P4_2/index.md)           |
 | 5        | 30/11 | [CoAP](RPI-II/P5/index.md)                   |
 | 6        | 14/12 | [Thingsboard](RPI-II/P6/index.md)|
+| 7        | -     | [LWM2M](RPI-II/P7/index.md)|
 
 # ANIOT
 
