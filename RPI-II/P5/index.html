@@ -214,7 +214,7 @@
               <ul class="nav flex-column">
               </ul>
             </li>
-            <li class="nav-item" data-bs-level="2"><a href="#coap-con-thingsboard" class="nav-link">CoAP con Thingsboard</a>
+            <li class="nav-item" data-bs-level="2"><a href="#servidor-coap-en-una-placa-esp32" class="nav-link">Servidor CoAP en una placa ESP32</a>
               <ul class="nav flex-column">
               </ul>
             </li>
@@ -247,8 +247,7 @@ del servidor CoAP para ofrecer su fucionalidad desde un ESP32. </li>
 <p>En esta práctica realizaremos un estudio del protocolo CoAP utilizando una 
 implementación ya desarrollada para un sistema cliente/servidor que hace uso
 del protocolo CoAP, distribuida a través de la biblioteca <a href="https://libcoap.net"><em>libcoap</em></a>. 
-Nótese que se trata de una práctica introductoria, ya que el protocolo CoAP se utilizará, 
-en sucesivas prácticas, para dar soporte a protocolos de más alto nivel (principalmente LWM2M).</p>
+Nótese que se trata de una práctica introductoria al protocolo CoAP.</p>
 <p>El objetivo principal de la práctica es, pues, introducir a alto nivel las 
 características de CoAP como protocolo de capa de aplicación, así como ser
 capaces de interactuar con un servidor existente a través de herramientas
@@ -369,14 +368,25 @@ los mensajes intercambiados con respecto al uso de UDP.
 los mensajes intercambiados con respecto al uso de UDP.
 ¿Cuál es la eficiencia al utilizar UDP y TCP como protocolos de transporte para CoAP?</p>
 </div>
-<h2 id="coap-con-thingsboard">CoAP con Thingsboard</h2>
-<p>Como se mencionó en la práctica anterior, Thingsboard permite por defecto la comunicación mediante CoAP con los dispositivos. </p>
-<p>Suponiendo una instancia local de Thingsboard es fácil comprobar la conectividad mediante CoAP empleando el siguiente comando, dónde <em><TOKEN></em>, como es obvio, se debe sustituir por el del dispositivo:</p>
-<pre><code class="language-sh">coap-client -v 6 -m POST -t json -e &quot;{temperature:15}&quot; coap://127.0.0.1:5683/api/v1/&lt;TOKEN&gt;/telemetry
+<h2 id="servidor-coap-en-una-placa-esp32">Servidor CoAP en una placa ESP32</h2>
+<p>El ejemplo <code>coap_server</code> se obtiene del <a href="https://components.espressif.com/components/espressif/coap">componente <code>espressif/coap</code> del ESP Component Registry</a>; ya no forma parte de los ejemplos estándar incluidos en ESP-IDF. Permite ejecutar el servidor CoAP en una placa ESP32. Se utilizará una de las placas disponibles. El ejemplo incluye el recurso <code>/Espressif</code> y el recurso de descubrimiento <code>/.well-known/core</code>.</p>
+<p>Para crear el proyecto desde el ejemplo del componente:</p>
+<pre><code class="language-sh">idf.py create-project-from-example &quot;espressif/coap=4.3.5~8:coap_server&quot;
+cd coap_server
+idf.py set-target esp32
+idf.py menuconfig
+</code></pre>
+<p>En <code>menuconfig</code>, configura el SSID y la contraseña en <strong>Example Connection Configuration</strong> y comprueba en <strong>Component config → CoAP Configuration</strong> que el servidor está habilitado. Después, compila, flashea y abre el monitor serie:</p>
+<pre><code class="language-sh">idf.py build
+idf.py -p PORT flash monitor
+</code></pre>
+<p>Sustituye <code>PORT</code> por el puerto serie de la placa. Anota la dirección IP que aparece cuando se conecta a la red. Desde otro equipo conectado a la misma red, comprueba el descubrimiento y el recurso de ejemplo:</p>
+<pre><code class="language-sh">coap-client -v 7 'coap://&lt;IP_ESP32&gt;/.well-known/core'
+coap-client -v 7 'coap://&lt;IP_ESP32&gt;/Espressif'
 </code></pre>
 <div class="admonition note">
-<p class="admonition-title">Tarea 5.10 (opcional)</p>
-<p>Crea un nuevo dispositvo en la instancia local de Thingsboad y comprueba su conectividad. Analiza mediante <em>Wireshark</em> la comunicación.</p>
+<p class="admonition-title">Tarea 5.10</p>
+<p>Captura el intercambio con <em>Wireshark</em> y compara la respuesta de la placa con la del servidor de <code>libcoap</code>.</p>
 </div>
 <h2 id="tareas-entregables">Tareas entregables</h2>
 <div class="admonition danger">
@@ -397,7 +407,7 @@ valorará su obtención a partir de un sensor real.</p>
 </div>
 <div class="admonition danger">
 <p class="admonition-title">Tarea entregable</p>
-<p>ESP-IDF incluye un port de <em>libcoap</em> como componente del <em>ESP Registry</em> (<code>espressif/coap</code>). 
+<p>El componente <code>espressif/coap</code>, publicado en ESP Component Registry y no incluido entre los componentes estándar de ESP-IDF, proporciona un port de <em>libcoap</em>. 
 El ejemplo  <code>coap_server</code> implementa un servidor CoAP básico, con 
 un sólo recurso (puedes consultarlo tú mismo/a obteniendo la información
 del recurso <code>/well-known/core</code>). Analiza el código y observa que la 
