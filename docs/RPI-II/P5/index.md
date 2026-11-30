@@ -20,8 +20,7 @@ del servidor CoAP para ofrecer su fucionalidad desde un ESP32.
 En esta práctica realizaremos un estudio del protocolo CoAP utilizando una 
 implementación ya desarrollada para un sistema cliente/servidor que hace uso
 del protocolo CoAP, distribuida a través de la biblioteca [*libcoap*](https://libcoap.net). 
-Nótese que se trata de una práctica introductoria, ya que el protocolo CoAP se utilizará, 
-en sucesivas prácticas, para dar soporte a protocolos de más alto nivel (principalmente LWM2M).
+Nótese que se trata de una práctica introductoria al protocolo CoAP.
 
 El objetivo principal de la práctica es, pues, introducir a alto nivel las 
 características de CoAP como protocolo de capa de aplicación, así como ser
@@ -158,18 +157,35 @@ previa a cualquier intercambio de datos.
     los mensajes intercambiados con respecto al uso de UDP.
     ¿Cuál es la eficiencia al utilizar UDP y TCP como protocolos de transporte para CoAP?
 
-## CoAP con Thingsboard
+## Servidor CoAP en una placa ESP32
 
-Como se mencionó en la práctica anterior, Thingsboard permite por defecto la comunicación mediante CoAP con los dispositivos. 
+El ejemplo `coap_server` se obtiene del [componente `espressif/coap` del ESP Component Registry](https://components.espressif.com/components/espressif/coap); ya no forma parte de los ejemplos estándar incluidos en ESP-IDF. Permite ejecutar el servidor CoAP en una placa ESP32. Se utilizará una de las placas disponibles. El ejemplo incluye el recurso `/Espressif` y el recurso de descubrimiento `/.well-known/core`.
 
-Suponiendo una instancia local de Thingsboard es fácil comprobar la conectividad mediante CoAP empleando el siguiente comando, dónde *<TOKEN>*, como es obvio, se debe sustituir por el del dispositivo:
+Para crear el proyecto desde el ejemplo del componente:
 
 ```sh
-coap-client -v 6 -m POST -t json -e "{temperature:15}" coap://127.0.0.1:5683/api/v1/<TOKEN>/telemetry
+idf.py create-project-from-example "espressif/coap=4.3.5~8:coap_server"
+cd coap_server
+idf.py set-target esp32
+idf.py menuconfig
 ```
 
-!!! note "Tarea 5.10 (opcional)"
-    Crea un nuevo dispositvo en la instancia local de Thingsboad y comprueba su conectividad. Analiza mediante *Wireshark* la comunicación.
+En `menuconfig`, configura el SSID y la contraseña en **Example Connection Configuration** y comprueba en **Component config → CoAP Configuration** que el servidor está habilitado. Después, compila, flashea y abre el monitor serie:
+
+```sh
+idf.py build
+idf.py -p PORT flash monitor
+```
+
+Sustituye `PORT` por el puerto serie de la placa. Anota la dirección IP que aparece cuando se conecta a la red. Desde otro equipo conectado a la misma red, comprueba el descubrimiento y el recurso de ejemplo:
+
+```sh
+coap-client -v 7 'coap://<IP_ESP32>/.well-known/core'
+coap-client -v 7 'coap://<IP_ESP32>/Espressif'
+```
+
+!!! note "Tarea 5.10"
+    Captura el intercambio con *Wireshark* y compara la respuesta de la placa con la del servidor de `libcoap`.
 
 ## Tareas entregables
 
@@ -188,7 +204,7 @@ coap-client -v 6 -m POST -t json -e "{temperature:15}" coap://127.0.0.1:5683/api
     valorará su obtención a partir de un sensor real.
 
 !!! Danger "Tarea entregable"
-    ESP-IDF incluye un port de *libcoap* como componente del *ESP Registry* (`espressif/coap`). 
+    El componente `espressif/coap`, publicado en ESP Component Registry y no incluido entre los componentes estándar de ESP-IDF, proporciona un port de *libcoap*. 
     El ejemplo  `coap_server` implementa un servidor CoAP básico, con 
     un sólo recurso (puedes consultarlo tú mismo/a obteniendo la información
     del recurso `/well-known/core`). Analiza el código y observa que la 
@@ -196,5 +212,4 @@ coap-client -v 6 -m POST -t json -e "{temperature:15}" coap://127.0.0.1:5683/api
     en el código del servidor de ejemplo. Se pide modificar el *firmware*
     para dar soporte al recurso *time* de forma idéntica (con la misma 
     semántica) que la utilizada en el *host*.
-
 
