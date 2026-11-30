@@ -658,7 +658,9 @@ java -jar leshan-demo-server/target/leshan-demo-server-*-SNAPSHOT-jar-with-depen
 
 Anjay es una librería C que implementa el protocolo OMA LwM2M y está especialmente orientada al desarrollo de clientes en nodos IoT. El proyecto fue creado y es mantenido activamente por AVSystem y la documentación puede consultarse en el siguiente [enlace](https://avsystem.github.io/Anjay-doc/index.html).
 
-AVSystem proporciona un [ejemplo de cliente LwM2M para ESP32 basado en Anjay](https://github.com/AVSystem/Anjay-esp32-client), integrado como componente de ESP-IDF, y a continuación vamos a probarlo sobre la placa ESP32-DevKitC. Para ello es preciso descargar el código mediante los siguientes comandos:
+AVSystem proporciona un [ejemplo de cliente LwM2M para ESP32 basado en Anjay](https://github.com/AVSystem/Anjay-esp32-client), integrado como componente de ESP-IDF, y a continuación vamos a probarlo sobre la placa ESP32-DevKitC. El repositorio de este ejemplo está archivado. AVSystem lo conserva como referencia y ha cesado su mantenimiento y soporte. La compatibilidad con ESP-IDF 6.1 está pendiente de comprobación.
+
+Para descargar el código, ejecuta los siguientes comandos:
 
 ```sh
 git clone https://github.com/AVSystem/Anjay-esp32-client.git
