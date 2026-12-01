@@ -41,11 +41,11 @@
 | 2        | 13/10 | [Entorno de compilación. Timers](ANIOT/P2/index.md)                           |
 | 3        | 20/10 | [Tarea y  eventos](ANIOT/P3/index.md) |
 | 3        | 27/10 | [Tarea y  eventos (sesión 2)](ANIOT/P3/index.md)                              |
-| 4        | 3/11  |  [I2C](ANIOT/P4/index.md)                         |
+| 4        | 3/11  | [I2C](ANIOT/P4/index.md)                         |
 | 4        | 10/11 | [I2C (sesión 2)](ANIOT/P4/index.md)                         |
 | 5        | 17/11 | [ADC](ANIOT/P5/index.md)                          |
 | 6        | 24/11 | [Modos de consumo](ANIOT/P6/index.md)                          |
-| 7        | 1/12  | [OTA](ANIOT/P7/index.md). [Parte adicional (OTA en Thingsboard)](ANIOT/P7/index2.md)  |
+| 7        | 1/12  | [OTA](ANIOT/P7/). [Parte adicional (OTA en Thingsboard)](ANIOT/P7/index2.md)  |
 | 8        | 15/12 | [Arranque seguro y encriptación](ANIOT/P8/index.md)             |
 |          | 16/12 | Proyecto                                                        |
 
