@@ -131,7 +131,7 @@ Vamos a partir  [del ejemplo de OTA básico](https://github.com/espressif/esp-id
 
 
 !!! danger "Tareas"
-    * Hacer funcionar el ejemplo conectando a un servidor que estará ejecutando [en el equipo del profesor](https://miot-rpi.github.io/practicas/ANIOT/P7/file/P4-I2c.bin) o en un servidor montado por vosotros mismos. Se usará el certificado proporcionado en Campus Virtual (o generado por vosotros) y la red WiFi creada en el laboratorio. Se proporcionaraán los credenciales de la WiFi y la IP del servidor durante el laboratorio.
+    * Hacer funcionar el ejemplo conectando a un servidor que estará ejecutando [en el equipo del profesor](https://miot-rpi.github.io/practicas/ANIOT/P7/file/oneshot_read.bin)o en un servidor montado por vosotros mismos. Se usará el certificado proporcionado en el [Git](https://miot-rpi.github.io/practicas/ANIOT/P7/file/ca_cert.pem) (o generado por vosotros) y la red WiFi creada en el laboratorio. Se proporcionaraán los credenciales de la WiFi y la IP del servidor durante el laboratorio.
     * Alterar un byte del fichero del certificado y probar nuevamente.
     * [Seguir los pasos del ejemplo](https://github.com/espressif/esp-idf/tree/master/examples/system/ota) para crear vuestro propio servidor HTTPS y certificado y probad de nuevo.
 
