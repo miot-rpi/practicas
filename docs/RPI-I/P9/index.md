@@ -137,7 +137,7 @@ El dispositivo [HopeRFM95W](https://www.hoperf.com/modules/lora/RFM95W.html?ref=
 es un pequeño transceptor LoRa que puede conectarse por SPI a cualquier
 microcontrolador para dotarlo de conectividad LoRa.
 Han salido al mercado varios modelos de *breakout boards* que permiten adaptar este transceptor a una
-*breadboard* y así poder usar cables estándar para conectar el transceptor a
+*breadboard* o *protoboard* y así poder usar cables estándar para conectar el transceptor a
 nuestro nodo ESP32.
 
 La siguiente imagen muestra el esquema de una de estas placas de *breakout*,
@@ -184,7 +184,7 @@ indicadas en la tabla anterior:
 La librería [ttn-esp32](https://github.com/manuelbl/ttn-esp32) es un componente
 para ESP-IDF que proporciona comunicación LoRaWAN con TTN.
 Soporta dispositivos conectados a transceptores Semtech SX127x. Esta librería
-soporta las siguientes características:
+ofrece las siguientes características:
 
 - OTAA (activación/configuración remota, *Over-The-Air Activation*).
 - Mensajes uplink y downlink.
@@ -194,19 +194,15 @@ soporta las siguientes características:
 - Soporte para las regiones de Europa, América del Norte y del Sur, Australia, Corea, Asia e India.
 - API en C y C++.
 
-Para crear un proyecto que use esta librería, lo primero que haremos es clonar el
-repositorio de GitHub en nuestro equipo o descargar el .zip de la rama master:
+Para crear un proyecto que use esta librería, lo primero que haremos será clonar el
+repositorio de GitHub en nuestro equipo:
 
 ```sh 
 git clone https://github.com/manuelbl/ttn-esp32.git
 ```
 
-o
-
-```sh 
-wget https://github.com/manuelbl/ttn-esp32/archive/master.zip
-unzip master.zip
-```
+!!! note "Nota"
+    Las versiones más recientes de ESP-IDF pueden presentar problemas de compatibilidad con la librería *ttn-esp32*. Si aparecen errores de dependencias a la hora de compilar, podéis utilizar esta [versión alternativa](https://drive.google.com/file/d/1MwxK8PSIdY-JRQpMsz0U_YQ-iAsQOUHN/view?usp=share_link).
 
 Después, copiaremos el ejemplo `examples/hello_world_in_c` que viene con la librería en 
 un nuevo directorio. Dentro de la copia creamos un directorio *components* y
@@ -225,7 +221,7 @@ hello_world_in_c/
 
 Si echamos un vistazo al fichero *main.c*, veremos que el programa se conectará a
 TTN y después empezará a enviar mensajes `Hello, world` uplink (hacia
-el servidor de aplicaciones) cada segundo.
+el servidor de aplicaciones) cada 30 segundos.
 
 El programa debe configurar los valores de una serie de constantes y macros, que determinan, por un
 lado, los IDs del nodo para TTN y, por otro, los pines utilizados para la conexión del ESP32 con el transceptor LoRa.
