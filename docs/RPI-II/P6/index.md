@@ -62,7 +62,7 @@ continuación el sistema operativo que estás utilizando. En respuesta, la plata
 que te permitirá testear la conectividad. Por ejemplo, en el caso de MQTT y Linux, ejecuta:
 
 ```sh
-mosquitto_pub -d -q 1 -h URL_THINGSBOARD -p 1883 -t v1/devices/me/telemetry -u "TOKEN" -m "{temperature:25}"
+mosquitto_pub -d -q 1 -h URL_THINGSBOARD -p 1883 -t v1/devices/me/telemetry -u "TOKEN" -m '{"temperature":25}'
 ```
 
 Observa que el nombre de usuario que se utiliza para establecer la conexión con el *broker* es el token 
@@ -74,15 +74,15 @@ del cual se pueden enviar datos de telemetría al dispositivo virtual usando un 
 
 # Provisionamiento
 
-### Conceptos generales
+## Conceptos generales
 
 El proceso de provisionamiento en ThingsBoard puede ser automatizado para así partir 
 de un *firmware* común que no deba personalizarse para cada dispositivo. Durante el
 provisionamiento automático, el dispositivo puede o bien generar credenciales únicas,
 o bien solicitar al servidor que le proporcione dichas credenciales.
 
-El funcionamiento es sencillo. El dispositivo envía una petición de provisonamiento
-(*request*) a ThingsBoard. Esta petición debe contener una clave de provisonamiento
+El funcionamiento es sencillo. El dispositivo envía una petición de provisionamiento
+(*request*) a ThingsBoard. Esta petición debe contener una clave de provisionamiento
 (*provision key*) y un secreto (*secret*). La petición puede incluir, opcionalmente,
 el nombre del dispositivo y las credenciales generadas por el dispositivo. Si dichas
 credenciales no se proporcionan, el servidor generará un *access token* para que sea
@@ -105,15 +105,20 @@ correspondiente. Una respuesta exitosa contendrá el identificador del dispositi
 y el cuerpo de la respuesta (habitualmente, un *token*). Si la respuesta no fue exitosa, 
 típicamente únicamente contendrá el estado.
 
-Ejemplo de respuesta de provisionamiento:
+Ejemplo de respuesta de provisionamiento recibida a través de MQTT (la API que usaremos en esta práctica):
 
 ```json
 {
-  "provisionDeviceStatus":"SUCCESS",
+  "status":"SUCCESS",
   "credentialsType":"ACCESS_TOKEN",
-  "accessToken":"sLzc0gDAZPkGMzFVTyUY"
+  "credentialsValue":"sLzc0gDAZPkGMzFVTyUY"
 }
 ```
+
+!!! warning "Formato según el protocolo"
+    El formato de la respuesta depende de la API utilizada. Mediante HTTP, la respuesta usa los campos
+    `provisionDeviceStatus` y `accessToken`; mediante MQTT, los campos son `status` y `credentialsValue`.
+    Asegúrate de interpretar los campos correctos en tu *firmware*.
 
 Durante la validación de la petición, ThingsBoard comprobará la información proporcionada
 (*provisionDeviceKey* y *provisionDeviceSecret*) para encontrar el 
@@ -123,26 +128,33 @@ validar el nombre del dispositivo.
 
 Existen dos tipos de estrategias de provisionamiento:
 
-- **Permitir crear nuevos dispositivos**. Se comprueba que ningún dispositivo con el mismo nombre está ya provisonado en ThingsBoard. Esta estrategia es útil si no se dispone de una lista de nombres de dispositivo única (e.g. direcciones MAC) durante la fabricación de los dispositivos pero el dispositivo sí dispone de acceso a dicha información en el *firmware*. Es más sencilla de implementar, pero menos segura que la segunda estrategia.
+- **Permitir crear nuevos dispositivos**. Se comprueba que ningún dispositivo con el mismo nombre está ya provisionado en ThingsBoard. Esta estrategia es útil si no se dispone de una lista de nombres de dispositivo única (e.g. direcciones MAC) durante la fabricación de los dispositivos pero el dispositivo sí dispone de acceso a dicha información en el *firmware*. Es más sencilla de implementar, pero menos segura que la segunda estrategia.
 
-- **Comprobar dispositivos pre-provisionados**. Comprueba que el dispositivo con el mismo nombre ya ha sido creado en ThingsBoard, pero todavía no ha sido provisionado. Esta estrategia es útil cuando se desea provisionar sólo una lista preconfeccionada de dispositivos. Asumamos que se ha obtenido una lista de identificadores (e.g. MACs) durante la fabricación. Sería posible utilizar [*bulk provisioning*](https://thingsboard.io/docs/user-guide/device-profiles/) para subir dicha lista a ThingsBoard; así, los dispositivos de la lista pueden solicitar peticiones de provisionamiento, y ningún otro dispositivo podría hacerlo.
+- **Comprobar dispositivos pre-provisionados**. Comprueba que el dispositivo con el mismo nombre ya ha sido creado en ThingsBoard, pero todavía no ha sido provisionado. Esta estrategia es útil cuando se desea provisionar sólo una lista preconfeccionada de dispositivos. Asumamos que se ha obtenido una lista de identificadores (e.g. MACs) durante la fabricación. Sería posible utilizar [*bulk provisioning*](https://thingsboard.io/docs/user-guide/bulk-provisioning/) para subir dicha lista a ThingsBoard; así, los dispositivos de la lista pueden solicitar peticiones de provisionamiento, y ningún otro dispositivo podría hacerlo.
 
 Cuando el provisionamiento ha finalizado, ThingsBoard actualizará el atributo del servidor *provisionState* asociado al dispositivo (más sobre atributos más adelante en esta misma práctica), asignándole el valor *provisioned*.
 
-### Configuración del perfil de dispositivo
+## Configuración del perfil de dispositivo
 
 Es necesario configurar un perfil de dispositivo para habilitar la funcionalidad de provisionamiento. Concretamente, es necesario seguir los siguientes pasos:
 
 1. Crear un nuevo perfil de dispositivo, o editar uno existente. 
 2. Asignarle un nombre, un tipo de transporte (e.g. MQTT), reglas de alarma para los dispositivos que se adhieran al perfil, y por último una estrategia de provisionamiento.
-3. En el paso 4 (Estrategia de Provisionamiento), seleccionar *Permitir crear nuevos dispositivos*, y anotar (o recordar clave y secreto de provisonamiento.
+3. En el paso 4 (Estrategia de Provisionamiento), seleccionar *Permitir crear nuevos dispositivos*, y anotar (o recordar) la clave y el secreto de provisionamiento.
 
 Dispones de toda la información en la [documentación](https://thingsboard.io/docs/user-guide/device-profiles/) de ThingsBoard.
+
+!!! note "Reglas de alarma en versiones recientes"
+    A partir de ThingsBoard 4.3, las alarmas se gestionan mediante *Alarm Rules 2.0*, que pueden asociarse
+    a perfiles de dispositivo o activo, o directamente a entidades concretas, y combinarse con *calculated fields*.
+    Las reglas definidas en el perfil de dispositivo siguen funcionando, pero el asistente de creación puede
+    diferir de los pasos descritos. Consulta la [documentación sobre reglas de alarma](https://thingsboard.io/docs/user-guide/alarm-rules/)
+    correspondiente a tu versión.
 
 !!! note "Tarea"
     Crea dos perfiles de dispositivo con capacidades de provisionamiento. Investiga la definición de alarmas para un campo de telemetría llamado "temperature", que active una alarma siempre que un dispositivo bajo dicho perfil emita un valor superior al umbral fijado. Fija el transporte en MQTT y recuerda los datos de credenciales para los nuevos perfiles.
 
-### APIs para provisonamiento
+## APIs para provisionamiento
 
 En esta práctica, utilizaremos MQTT como API para forzar un proceso de provisionamiento automático desde el dispositivo. Existen alternativas utilizando HTTP y CoAP, que puedes consultar en la documentación de ThingsBoard.
 
@@ -157,10 +169,10 @@ source .venv/bin/activate
 pip install paho-mqtt
 ```
 
-Observa el siguiente código; ejecútalo desde cualquier máquina con una instalación de *paho-mqtt* `python3 test.py`:
+Observa el siguiente código (compatible con *paho-mqtt* 2.x); ejecútalo desde cualquier máquina con una instalación de *paho-mqtt* `python3 test.py`:
 
 ```py
-from paho.mqtt.client import Client
+from paho.mqtt.client import Client, CallbackAPIVersion
 from json import dumps, loads
 
 RESULT_CODES = {
@@ -177,7 +189,7 @@ def collect_required_data():
     print("\n\n", "="*80, sep="")
     print(" "*10, "\033[1m\033[94mThingsBoard device provisioning with basic authorization example script.\033[0m", sep="")
     print("="*80, "\n\n", sep="")
-    host = input("Please write your ThingsBoard \033[93mhost\033[0m or leave it blank to use default (thingsboard.cloud): ")
+    host = input("Please write your ThingsBoard \033[93mhost\033[0m or leave it blank to use default (demo.thingsboard.io): ")
     config["host"] = host if host else "demo.thingsboard.io"
     port = input("Please write your ThingsBoard \033[93mport\033[0m or leave it blank to use default (1883): ")
     config["port"] = int(port) if port else 1883
@@ -195,10 +207,10 @@ class ProvisionClient(Client):
     PROVISION_RESPONSE_TOPIC = "/provision/response"
 
     def __init__(self, host, port, provision_request):
-        super().__init__()
+        super().__init__(CallbackAPIVersion.VERSION1)
         self._host = host
         self._port = port
-        self._username = "provision"
+        self.username_pw_set("provision")
         self.on_connect = self.__on_connect
         self.on_message = self.__on_message
         self.__provision_request = provision_request
@@ -234,7 +246,7 @@ class ProvisionClient(Client):
         client_credentials = self.__get_credentials()
         new_client = None
         if client_credentials:
-            new_client = Client()
+            new_client = Client(CallbackAPIVersion.VERSION1)
             new_client.username_pw_set(client_credentials)
             print("[Provisioning client] Read credentials from file.")
         else:
@@ -293,6 +305,7 @@ if __name__ == '__main__':
 
 !!! note "Tarea"
     Contesta a las siguientes cuestiones:
+
     - ¿Qué nombre de usuario es necesario usar para la autenticación en el *broker* MQTT?
     - ¿Qué *topics* se utilizan para publicar la información de petición de provisionamiento y recibir la respuesta correspondiente?
 
@@ -300,12 +313,26 @@ if __name__ == '__main__':
 !!! danger "Tarea entregable"
     Crea un *firmware* con ESP-IDF que proceda de forma similar al anterior ejemplo, de modo que provisione automáticamente (con nombre generado por el servidor) a un dispositivo ESP32 en ThingsBoard.
 
+!!! warning "Dependencias en ESP-IDF 6.x"
+    A partir de ESP-IDF 6.0, los componentes de MQTT y cJSON ya no forman parte de ESP-IDF y se distribuyen
+    como componentes gestionados a través del [ESP Component Registry](https://components.espressif.com/).
+    Añádelos a tu proyecto con:
+
+    ```sh
+    idf.py add-dependency espressif/mqtt
+    idf.py add-dependency espressif/cjson
+    ```
+
+    Las cabeceras (`mqtt_client.h`, `cJSON.h`) y las APIs no cambian. Si tu `CMakeLists.txt` incluía `mqtt` o `json`
+    en `REQUIRES`/`PRIV_REQUIRES`, elimínalos de esa lista (los componentes gestionados declarados en `idf_component.yml` se resuelven automáticamente).
+    Consulta la [guía de migración](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/migration-guides/release-6.x/6.0/protocols.html).
+
 ## Gestión de telemetría y visualización
 
 ThingsBoard proporciona un conjunto de características que permite trabajar con datos en forma de series temporales, permitiendo:
 
-- **Recolectar** datos de dispositivos usando distintos [protocolos e integracioens](https://thingsboard.io/docs/getting-started-guides/connectivity/).
-- **Almacenar** series temporales en forma de base de datos SQL (PostgreSQL) o NoSQL (Cassandra o Timescale).
+- **Recolectar** datos de dispositivos usando distintos [protocolos e integraciones](https://thingsboard.io/docs/getting-started-guides/connectivity/).
+- **Almacenar** series temporales en forma de base de datos SQL (PostgreSQL o TimescaleDB, una extensión de PostgreSQL para series temporales) o NoSQL (Cassandra).
 - **Consultar** los últimos valores de telemetría obtenidos o todos los datos en rango de tiempo determinado.
 - **Suscribirse**  a actualizaciones de datos usando [Websockets](https://thingsboard.io/docs/user-guide/telemetry/#websocket-api) para visualización en tiempo real y analítica.
 - **Visualizar** las series temporales usando [*dashboards* configurables](https://thingsboard.io/docs/user-guide/dashboards/).
@@ -353,7 +380,7 @@ Para publicar datos de telemetría al servidor ThingsBoard desde cualquier dispo
 un mensaje MQTT bajo el siguiente topic:
 
 ```sh
-v1/devices/me/telemetry`
+v1/devices/me/telemetry
 ```
 
 El formato de datos más simple soportado es:
@@ -381,7 +408,7 @@ Donde 1451649600512 es una marca de tiempo Unix con precisión de milisegundos.
 Usando las herramientas de la suite *mosquitto*, podríamos enviar un dato como:
 
 ```sh
-mosquitto_pub -d -q 1 -h "demo.thingsboard.io" -t "v1/devices/me/telemetry" -u "$ACCESS_TOKEN" -m "{"temperature":42}"
+mosquitto_pub -d -q 1 -h "demo.thingsboard.io" -t "v1/devices/me/telemetry" -u "$ACCESS_TOKEN" -m '{"temperature":42}'
 ```
 
 Para enviar un objeto JSON sin datos de marca de tiempo:
@@ -428,7 +455,7 @@ Para publicar, por ejemplo, un objeto con marca de tiempo, usando datos más com
 ```
 
 !!! danger "Tarea entregable"
-    Modifica el anterior firmware para que, desde una tarea y periódicamente, se envíe a Thingsboard datos de telemetría. Estos datos pueden tener un valor aleatorio, pero sería muy conveniente (aunque no evaluable para la práctica) que se tomasen desde sensores reales. El formato del mensaje es libre, pero intenta obtener uno que aune realismo y cierta complejidad en el uso de tipos de datos.
+    Modifica el anterior firmware para que, desde una tarea y periódicamente, se envíe a Thingsboard datos de telemetría. Estos datos pueden tener un valor aleatorio, pero sería muy conveniente (aunque no evaluable para la práctica) que se tomasen desde sensores reales. El formato del mensaje es libre, pero intenta obtener uno que aúne realismo y cierta complejidad en el uso de tipos de datos.
 
 ## Gestión de atributos
 
@@ -542,7 +569,7 @@ Datos de telemetría:
 Ejecuta el comando:
 
 ```sh
-mosquitto_pub -d -h "demo.thingsboard.io" -t "v1/devices/me/attributes" -u "$ACCESS_TOKEN" -m "{"attribute1": "value1", "attribute2": true}"
+mosquitto_pub -d -h "demo.thingsboard.io" -t "v1/devices/me/attributes" -u "$ACCESS_TOKEN" -m '{"attribute1": "value1", "attribute2": true}'
 ```
 
 **Ejemplo 2. Publicar actualización de atributos del lado del cliente utilizando datos del archivo `new-attributes-values.json`.**
@@ -561,6 +588,12 @@ Contenido del archivo new-attributes-values.json:
     "someNestedObject": {"key": "value"}
   }
 }
+```
+
+Ejecuta el comando:
+
+```sh
+mosquitto_pub -d -h "demo.thingsboard.io" -t "v1/devices/me/attributes" -u "$ACCESS_TOKEN" -f "new-attributes-values.json"
 ```
 
 #### Solicitar valores de atributos del servidor
