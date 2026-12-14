@@ -663,11 +663,11 @@ Ejecuta el comando:
 mosquitto_sub -d -h "demo.thingsboard.io" -t "v1/devices/me/attributes" -u "$ACCESS_TOKEN"
 ```
 
-!!! danger "Tarea"
+!!! note "Tarea"
     En un escenario de monitorización de edificios en la UCM, aprovecha el concepto de atributo para reemplazar la jerarquía de topics que diseñaste en una práctica anterior. Busca en tu diseño utilizar atributos de los tres tipos mencionados anteriormente, descríbelos en la memoria e interactúa con ellos desde el *firmware* y usando APIs externas (para ello, deberás consultar la documentación de Thingsboard).
 
-!!! danger "Tarea"
+!!! note "Tarea"
     Mediante el uso de atributos, gestiona la activación/desactivación del envío de cada sensor, así como el intervalo entre envíos para un dispositivo. Deberías poder gestionar dichos valores desde la interfaz de Thingsboard.
 
-!!! danger "Tarea"
+!!! note "Tarea"
     Investiga en la documentación de Thingsboard sobre el desarrollo de *dashboard* y la gestión de alarmas. Desarrolla un *dashboard* de visualización para tus dispositivos, incluyendo información sobre alarmas recibidas.
